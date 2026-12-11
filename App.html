@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gasto Común — Edificio Esperanza</title>
+<style>
+  :root{
+    --bg:#f4f2fa; --card:#ffffff; --ink:#1f1b2e; --muted:#6b6680;
+    --accent:#6d4aff; --accent-soft:#efeaff;
+    --green:#1e9e6a; --red:#d64545; --amber:#c98a1b;
+    --radius:16px; --shadow:0 2px 10px rgba(31,27,46,.08);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
+  .phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+  header{background:linear-gradient(135deg,#6d4aff,#8f6dff);color:#fff;padding:16px 20px 20px;border-radius:0 0 22px 22px;position:sticky;top:0;z-index:10}
+  header h1{font-size:18px;font-weight:700}
+  header p{font-size:12.5px;opacity:.85;margin-top:2px}
+  .btn-guardar{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .btn-guardar:active{background:rgba(255,255,255,.35)}
+  main{flex:1;padding:14px 14px 92px;overflow-y:auto}
+  .tab-page{display:none}
+  .tab-page.active{display:block}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+  .kpi{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:16px;font-weight:700;margin-top:4px;word-break:break-all}
+  .kpi.wide{grid-column:1/-1;background:var(--accent);color:#fff}
+  .kpi.wide .lbl{color:rgba(255,255,255,.75)}
+  .kpi.red .val{color:var(--red)}
+  .kpi.grn .val{color:var(--green)}
+
+  .card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-top:14px;box-shadow:var(--shadow)}
+  .card h2{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent);padding:3px 8px;border-radius:20px}
+
+  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0edf7;font-size:13.5px;gap:8px}
+  .row:last-child{border-bottom:none}
+  .row .name{color:var(--ink);flex:1}
+  .row .sub{font-size:11px;color:var(--muted)}
+  .row .amt{font-weight:600;white-space:nowrap}
+  .amt.neg{color:var(--green)}
+  .total-line{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:14px;font-weight:700;border-top:2px solid var(--ink);margin-top:6px}
+
+  .bar{height:9px;border-radius:6px;overflow:hidden;display:flex;background:#eee7fb;margin-top:6px}
+  .bar i{height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:11px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .c0{background:#6d4aff}.c1{background:#3fb0d9}.c2{background:#e8a13c}.c3{background:#d67ba8}
+
+  .notice{background:#fdf3e4;border:1px solid #f3ddb4;color:#7a5a14;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.45;margin-top:14px}
+  .notice.danger{background:#fdeaea;border-color:#f3c4c4;color:#8a2a2a}
+  .notice.info{background:#efeaff;border-color:#ddd2ff;color:#4a34b8}
+
+  .search{width:100%;padding:11px 14px;border:none;border-radius:12px;font-size:14px;background:var(--card);box-shadow:var(--shadow);outline:none;margin-bottom:10px}
+  .dpto-item{background:var(--card);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-left:5px solid var(--green)}
+  .dpto-item.warn{border-left-color:var(--red)}
+  .dpto-item.favor{border-left-color:var(--amber)}
+  .dpto-item .dnum{font-weight:700;font-size:15px}
+  .dpto-item .downer{font-size:11.5px;color:var(--muted)}
+  .dpto-item .dtotal{text-align:right}
+  .dpto-item .dtotal .big{font-weight:700;font-size:14.5px}
+  .tag{font-size:10.5px;font-weight:600}
+  .tag.ok{color:var(--green)}
+  .tag.m{color:var(--red)}
+  .tag.fv{color:var(--amber)}
+  .tag.pg{color:var(--green)}
+
+  .back-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);border:none;font-size:13px;font-weight:600;padding:8px 14px;border-radius:20px;margin-bottom:12px;cursor:pointer}
+  .voucher-head{display:flex;justify-content:space-between;align-items:flex-start}
+  .badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:4px 9px;border-radius:8px}
+  .badge.al-dia{background:#e2f6ec;color:var(--green)}
+  .badge.moroso{background:#fbe3e3;color:var(--red)}
+  .badge.favor{background:#faf0dc;color:var(--amber)}
+  .badge.pagado{background:#e2f6ec;color:var(--green)}
+  .big-total{background:var(--accent);color:#fff;border-radius:var(--radius);padding:16px;text-align:center;margin-top:14px;box-shadow:var(--shadow)}
+  .big-total .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+  .big-total .num{font-size:24px;font-weight:800;margin-top:4px}
+  .footer-note{font-size:11px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.5}
+  .actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  /* ===== editar ===== */
+  .fld{width:100%;padding:9px 11px;border:1.5px solid #ddd5f0;border-radius:10px;font-size:14px;outline:none;background:#fbfaff;margin-bottom:8px}
+  .fld:focus{border-color:var(--accent)}
+  .fld.auto{background:#eee7fb;color:#4a34b8;border-style:dashed}
+  .lbl-fld{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:8px 0 4px;display:block}
+  .mini-btn{border:none;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;margin-right:8px;margin-top:10px}
+  .b-add{background:var(--accent-soft);color:var(--accent)}
+  .b-del{background:#fbe3e3;color:var(--red);padding:6px 10px;margin:0 0 0 6px}
+  .b-save{background:var(--accent);color:#fff}
+  .b-reset{background:#fbe3e3;color:var(--red)}
+  .b-xls{background:#e2f6ec;color:var(--green)}
+  .b-print{background:#efeaff;color:var(--accent)}
+  .edit-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+  .edit-row input{margin-bottom:0}
+  .edit-cat-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .edit-cat-head input{flex:1;margin-bottom:0;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .saved-msg{display:none;background:#e2f6ec;color:var(--green);font-size:12.5px;font-weight:600;border-radius:10px;padding:9px 12px;margin-top:10px}
+  textarea.fld{resize:vertical;min-height:56px;font-family:inherit}
+
+  /* ===== pagos ===== */
+  .pago-item{background:var(--card);border-radius:var(--radius);padding:11px 14px;margin-bottom:9px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .pago-item .pd{font-weight:700;font-size:14px}
+  .pago-item .pm{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .pago-item .pamt{font-weight:700;font-size:14px;color:var(--green);white-space:nowrap}
+  .saldo-line{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0edf7;font-size:13px}
+  .saldo-line:last-child{border-bottom:none}
+
+  /* ===== toast ===== */
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--ink);color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:85%;text-align:center}
+  #toast.show{opacity:.95}
+
+  nav{position:fixed;bottom:0;width:100%;max-width:430px;background:#fff;border-top:1px solid #e8e4f3;display:flex;justify-content:space-around;padding:8px 2px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:var(--muted);cursor:pointer;padding:4px 6px;font-weight:600}
+  nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  nav button.active{color:var(--accent)}
+
+  @media(min-width:500px){body{padding:24px 0}.phone{border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.18);min-height:calc(100vh - 48px)}}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <header>
+    <h1 id="hd-title">Edificio Esperanza</h1>
+    <p id="hd-sub">Gasto Común · Octubre 2026</p>
+    <button class="btn-guardar" onclick="guardarManual()">💾 Guardar</button>
+  </header>
+
+  <main>
+    <!-- INICIO -->
+    <section class="tab-page active" id="page-inicio">
+      <div class="kpis" id="kpis"></div>
+      <div class="card" id="card-dist"></div>
+      <div class="notice" id="nota-pago"></div>
+      <div class="notice danger" id="nota-pendiente"></div>
+      <div class="footer-note" id="footer-edificio"></div>
+    </section>
+
+    <!-- GASTOS -->
+    <section class="tab-page" id="page-gastos"><div id="gastos-view"></div></section>
+
+    <!-- PRORRATEO -->
+    <section class="tab-page" id="page-prorrateo">
+      <input class="search" id="buscador" type="search" placeholder="🔍 Buscar departamento o propietario…">
+      <div class="actions-row" style="margin:0 0 10px">
+        <button class="mini-btn b-print" style="margin-top:0" onclick="imprimirTodas()">🖨 Boletas PDF (todas)</button>
+        <button class="mini-btn b-xls" style="margin-top:0" onclick="exportarExcel()">⬇ Exportar Excel</button>
+        <button class="mini-btn b-add" style="margin-top:0" onclick="copiarTabla()">📋 Copiar tabla</button>
+      </div>
+      <div id="lista-dptos"></div>
+    </section>
+
+    <!-- DETALLE DPTO -->
+    <section class="tab-page" id="page-dpto">
+      <button class="back-btn" onclick="showTab('prorrateo')">← Volver al prorrateo</button>
+      <div id="contenido-dpto"></div>
+    </section>
+
+    <!-- PAGOS -->
+    <section class="tab-page" id="page-pagos">
+      <div id="pagos-view"></div>
+    </section>
+
+    <!-- EDITAR -->
+    <section class="tab-page" id="page-editar">
+      <div id="contenido-editar"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button id="btn-inicio" class="active" onclick="showTab('inicio')">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Inicio
+    </button>
+    <button id="btn-gastos" onclick="showTab('gastos')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Gastos
+    </button>
+    <button id="btn-prorrateo" onclick="showTab('prorrateo')">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="7" height="18" rx="1.5"/><rect x="13" y="3" width="7" height="18" rx="1.5"/></svg>Deptos
+    </button>
+    <button id="btn-pagos" onclick="showTab('pagos')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></svg>Pagos
+    </button>
+    <button id="btn-editar" onclick="showTab('editar')">
+      <svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Editar
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= DATOS PREDETERMINADOS (basados en Octubre 2026) ================= */
+const DEFAULT = {
+  settings:{
+    titulo:"Edificio Esperanza",
+    mes:"Octubre 2026",
+    diaPago:"12",
+    banco:"Scotiabank",
+    cuenta:"Cta. Cte. 72-19254-04",
+    notaPago:"📌 Plazo de pago: hasta el día 12 de cada mes.",
+    notaAumento:"El aumento del gasto común se debe al cobro de ítems pendientes, compra de sacos con arena y reparaciones al desagüe del subterráneo.",
+    notaPendiente:"⚠️ Ítems no cobrados: reparación ascensores (Dic-2024) $513.050, escritura pública $50.000, extintores Jul-2026 $243.593, bombas de agua Sep-2026 $70.000, puerta subterráneo Nov-2025 $160.000.",
+    pendienteTotal:1036643
+  },
+  categorias:[
+    {nombre:"Remuneraciones del personal",items:[
+      {nom:"José Osorio",doc:"Servicio tarde",monto:770901},
+      {nom:"Guillermo Araya",doc:"Día, domingos, reemplazos",monto:750957},
+      {nom:"Cristóbal Araya",doc:"Servicio nocturno",monto:431466},
+      {nom:"Fernando Maureira",doc:"Noche, fines de semana, festivos",monto:537000},
+      {nom:"Anticipos",doc:"José · Guillermo · Cristóbal",monto:180000},
+      {nom:"Leyes sociales",doc:"AFP · Isapre · ACHS · CCAF Los Andes",monto:467958}]},
+    {nombre:"Gastos básicos",items:[
+      {nom:"Enel",doc:"Fact. N.º 35415023",monto:431720},
+      {nom:"Aguas Andinas",doc:"Bol. N.º 323829770",monto:33470},
+      {nom:"VTR conserjería",doc:"Proporcional por cambio",monto:9450},
+      {nom:"Instalación y mensualidad internet",doc:"Cambio VTR",monto:29791},
+      {nom:"Aseo, insumos eléctricos y varios",doc:"Bol. N.º 153427387",monto:10910},
+      {nom:"Gas cocina personal",doc:"",monto:0}]},
+    {nombre:"Mantención y reparaciones",items:[
+      {nom:"Ascensores",doc:"Global Ascensores · Fact. N.º 3637",monto:171173},
+      {nom:"Jardinero",doc:"Efraín Paillal",monto:120000},
+      {nom:"Desagüe aguas lluvias subterráneos",doc:"Bol. N.º 847158841",monto:28100},
+      {nom:"Bombas de agua (cuatrimestral)",doc:"Sr. Brayans Frau",monto:0},
+      {nom:"Extintores",doc:"Jul-2026",monto:243593}]},
+    {nombre:"Gastos varios",items:[
+      {nom:"Administración",doc:"Sr. José Osorio",monto:110000},
+      {nom:"Seguro espacios comunes",doc:"",monto:141423},
+      {nom:"10 sacos de arena + despacho",doc:"",monto:30000}]}
+  ],
+  dptos:[
+    {n:"201",f:5.848,o:"Miguel Valenzuela",mor:0,fav:0,email:"",nota:""},
+    {n:"202",f:6.522,o:"Ricardo Ramos",mor:0,fav:0,email:"",nota:""},
+    {n:"301",f:6.537,o:"Carlos Rodríguez",mor:0,fav:0,email:"",nota:""},
+    {n:"302",f:5.983,o:"César Zelada",mor:493292,fav:0,email:"",nota:"Incluye morosidad. En su comprobante figura cuota 2/3 de convenio de pago por $212.782 (total $495.348). Sra. Elizabeth Mansilla mantiene saldo Oct-2025 de $138.360."},
+    {n:"401",f:6.463,o:"Adolfo González",mor:0,fav:0,email:"",nota:""},
+    {n:"402",f:6.570,o:"Claudio Vera",mor:0,fav:0,email:"",nota:""},
+    {n:"501",f:6.232,o:"Francisco Salazar",mor:0,fav:0,email:"",nota:""},
+    {n:"502",f:5.985,o:"Marcela Uriarte",mor:1338554,fav:0,email:"",nota:"Morosidad mayo–septiembre 2026: $1.338.554."},
+    {n:"601",f:6.520,o:"Nicolás Améstica",mor:0,fav:0,email:"",nota:""},
+    {n:"602",f:6.537,o:"Adriana Villaseca",mor:0,fav:-64866,email:"",nota:""},
+    {n:"701",f:6.105,o:"Carlos Rojas",mor:0,fav:0,email:"",nota:""},
+    {n:"702",f:5.982,o:"Nicolás Ihnen Farías",mor:0,fav:0,email:"",nota:""},
+    {n:"801",f:6.499,o:"Fernando Elgueta",mor:0,fav:0,email:"",nota:""},
+    {n:"802",f:6.034,o:"Paulina Bussinger",mor:0,fav:-37100,email:"",nota:"Saldo a favor $7.100 + descuento por compra de sacos de arena $30.000."},
+    {n:"901",f:6.322,o:"Huaira Herrera",mor:296403,fav:0,email:"",nota:"Incluye gasto común atrasado septiembre 2026: $296.403."},
+    {n:"902",f:5.861,o:"Cristián Valdivia",mor:0,fav:0,email:"",nota:""}
+  ],
+  pagos:[]
+};
+
+const LS_KEY="gcEdificioEsperanza";
+let DATA;
+try{ DATA = JSON.parse(localStorage.getItem(LS_KEY)) || clonar(DEFAULT); }catch(e){ DATA = clonar(DEFAULT); }
+if(!Array.isArray(DATA.pagos)) DATA.pagos=[];
+function clonar(o){ return JSON.parse(JSON.stringify(o)); }
+function guardar(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DATA)); }catch(e){} }
+function guardarManual(){ guardar(); toast("✓ Cambios guardados"); }
+
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+const fmt = n => "$" + Math.round(n).toLocaleString("es-CL");
+const pctFactor = f => f.toFixed(3).replace(".",",") + "%";
+const numFrom = v => { const x = parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(x)?0:x; };
+const hoyISO = () => new Date().toISOString().slice(0,10);
+
+/* ================= CÁLCULOS =================
+   El gasto común de cada unidad se PRORRATEA automáticamente:
+     gasto común dpto = Base del gasto común × (factor % / 100)
+   El fondo de reserva es el 5% de ese monto prorrateado. */
+function calc(){
+  const base = DATA.categorias.reduce((s,c)=> s + c.items.reduce((t,i)=> t + (+i.monto||0), 0), 0);
+  const fondo = Math.round(base*0.05);
+  const ds = DATA.dptos.map(d=>{
+    const gc = Math.round(base * ((+d.f||0)/100));   // ← prorrateo: base × factor
+    const fr = Math.round(gc*0.05);                  // fondo de reserva 5%
+    const tot = gc + fr + (+d.mor||0) + (+d.fav||0);
+    const pags = DATA.pagos.filter(p=>p.dpto===d.n);
+    const paid = pags.reduce((s,p)=> s + (+p.monto||0), 0);
+    const saldo = tot - paid;
+    return {...d, gc, fr, tot, paid, saldo, pags,
+      estado: (+d.mor||0)>0 ? "moroso" : ((+d.fav||0)<0 ? "favor":"ok"),
+      pagado: saldo<=0};
+  });
+  const morSum = ds.reduce((s,d)=> s + (+d.mor||0), 0);
+  const favSum = Math.abs(ds.reduce((s,d)=> s + Math.min(0,+d.fav||0), 0));
+  const gcSum = ds.reduce((s,d)=> s + d.gc, 0);
+  const recup = ds.reduce((s,d)=> s + d.tot, 0);
+  const pagadoTotal = DATA.pagos.reduce((s,p)=> s + (+p.monto||0), 0);
+  return {base, fondo, ds, morSum, favSum, gcSum, recup, pagadoTotal, pendienteCobro: recup - pagadoTotal};
+}
+
+/* ================= NAVEGACIÓN ================= */
+function showTab(id){
+  document.querySelectorAll(".tab-page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  const btn=document.getElementById("btn-"+id);
+  if(btn) btn.classList.add("active");
+  if(id==="inicio") renderInicio();
+  if(id==="gastos") renderGastos();
+  if(id==="prorrateo") renderLista(document.getElementById("buscador").value);
+  if(id==="pagos") renderPagos();
+  if(id==="editar") renderEditar();
+  window.scrollTo({top:0});
+}
+
+/* ================= INICIO ================= */
+function renderInicio(){
+  const c = calc(), s = DATA.settings;
+  document.getElementById("hd-title").textContent = s.titulo;
+  document.getElementById("hd-sub").textContent = "Gasto Común · " + s.mes;
+  const colores=["c0","c1","c2","c3"];
+  let html = `
+    <div class="kpi wide"><div class="lbl">Total a recuperar este mes</div><div class="val">${fmt(c.recup)}</div></div>
+    <div class="kpi grn"><div class="lbl">Pagado (registrado)</div><div class="val">${fmt(c.pagadoTotal)}</div></div>
+    <div class="kpi red"><div class="lbl">Por cobrar</div><div class="val">${fmt(c.pendienteCobro)}</div></div>
+    <div class="kpi"><div class="lbl">Base gasto común</div><div class="val">${fmt(c.base)}</div></div>
+    <div class="kpi grn"><div class="lbl">Fondo de reserva (5%)</div><div class="val">${fmt(c.fondo)}</div></div>
+    <div class="kpi red"><div class="lbl">Morosidad</div><div class="val">${fmt(c.morSum)}</div></div>
+    <div class="kpi"><div class="lbl">Saldo a favor</div><div class="val">${fmt(c.favSum)}</div></div>
+    <div class="kpi wide"><div class="lbl">Ítems pendientes de cobro</div><div class="val">${fmt(+s.pendienteTotal||0)}</div></div>`;
+  document.getElementById("kpis").innerHTML = html;
+
+  let bar="", leg="";
+  DATA.categorias.forEach((cat,i)=>{
+    const sum = cat.items.reduce((t,x)=> t + (+x.monto||0), 0);
+    bar += `<i class="${colores[i%4]}" style="width:${(sum/c.base*100).toFixed(1)}%"></i>`;
+    leg += `<span><i class="dot ${colores[i%4]}"></i>${cat.nombre} ${fmt(sum)}</span>`;
+  });
+  document.getElementById("card-dist").innerHTML =
+    `<h2>Distribución del gasto</h2><div class="bar">${bar}</div><div class="legend">${leg}</div>`;
+
+  document.getElementById("nota-pago").innerHTML = s.notaPago + "<br>" + s.notaAumento;
+  document.getElementById("nota-pendiente").textContent = s.notaPendiente;
+  document.getElementById("footer-edificio").innerHTML = "Comité de Administración<br>" + s.cuenta + " · " + s.banco;
+}
+
+/* ================= GASTOS ================= */
+function renderGastos(){
+  const c = calc();
+  let html = DATA.categorias.map(cat=>{
+    const sum = cat.items.reduce((t,x)=> t + (+x.monto||0), 0);
+    return `<div class="card"><h2>${esc(cat.nombre)} <span class="chip">${fmt(sum)}</span></h2>` +
+      cat.items.map(i=>`<div class="row"><div class="name">${esc(i.nom)}${i.doc?`<div class="sub">${esc(i.doc)}</div>`:""}</div><div class="amt">${fmt(+i.monto||0)}</div></div>`).join("") +
+      `</div>`;
+  }).join("");
+  html += `<div class="card">
+      <div class="total-line"><span>Total gasto común (base)</span><span>${fmt(c.base)}</span></div>
+      <div class="row"><div class="name">Fondo de reserva (5%)</div><div class="amt">${fmt(c.fondo)}</div></div>
+      <div class="total-line"><span>Total a prorratear</span><span>${fmt(c.base+c.fondo)}</span></div>
+    </div>
+    <div class="notice info" style="margin-bottom:4px">ℹ️ El gasto común de cada departamento se calcula automáticamente: <b>Base × factor de prorrateo</b>. Puedes revisarlo en la pestaña Deptos.</div>`;
+  document.getElementById("gastos-view").innerHTML = html;
+}
+
+/* ================= LISTA DPTOS ================= */
+function renderLista(filtro=""){
+  const cont=document.getElementById("lista-dptos");
+  const c = calc();
+  const q=filtro.toLowerCase();
+  const res = c.ds.filter(d=> d.n.toLowerCase().includes(q) || (d.o||"").toLowerCase().includes(q));
+  cont.innerHTML = res.map(d=>{
+    const tag = d.pagado ? '<span class="tag pg">✓ pagado</span>'
+      : d.estado==="moroso" ? '<span class="tag m">▼ moroso</span>'
+      : d.estado==="favor" ? '<span class="tag fv">▲ saldo a favor</span>'
+      : '<span class="tag ok">✓ al día</span>';
+    return `<div class="dpto-item ${d.estado}" onclick="verDpto('${d.n}')">
+      <div><div class="dnum">Dpto ${esc(d.n)}</div><div class="downer">${esc(d.o)} · factor ${pctFactor(+d.f||0)}${d.pagado?"":` · falta ${fmt(d.saldo)}`}</div></div>
+      <div class="dtotal"><div class="big">${fmt(d.tot)}</div>${tag}</div></div>`;
+  }).join("") || '<div class="card" style="text-align:center;color:var(--muted)">Sin resultados</div>';
+}
+document.getElementById("buscador").addEventListener("input", e=>renderLista(e.target.value));
+
+/* ================= DETALLE DPTO ================= */
+function verDpto(num){
+  const c = calc();
+  const d = c.ds.find(x=>x.n===num);
+  if(!d) return;
+  const s = DATA.settings;
+  const badge = d.pagado ? '<span class="badge pagado">PAGADO</span>'
+    : d.estado==="moroso" ? '<span class="badge moroso">MOROSO</span>'
+    : d.estado==="favor" ? '<span class="badge favor">SALDO A FAVOR</span>'
+    : '<span class="badge al-dia">AL DÍA</span>';
+  let pagosHtml = "";
+  if(d.pags.length){
+    pagosHtml = `<div class="card"><h2>💰 Pagos registrados <span class="chip">${fmt(d.paid)}</span></h2>` +
+      d.pags.map((p,i)=>`<div class="row"><div class="name">${esc(p.fecha)} · ${esc(p.metodo)}${p.nota?`<div class="sub">${esc(p.nota)}</div>`:""}</div><div class="amt neg">${fmt(+p.monto||0)}</div></div>`).join("") +
+      `<div class="total-line"><span>Saldo pendiente</span><span style="color:${d.saldo>0?'var(--red)':'var(--green)'}">${fmt(Math.max(0,d.saldo))}</span></div></div>`;
+  }
+  let html = `<div class="card">
+      <div class="voucher-head">
+        <div><h2 style="margin-bottom:2px">Comprobante · Dpto ${esc(d.n)}</h2>
+        <div style="font-size:12px;color:var(--muted)">${esc(d.o)}</div></div>${badge}
+      </div>
+      <div class="row"><div class="name">Factor de prorrateo</div><div class="amt">${pctFactor(+d.f||0)}</div></div>
+      <div class="row"><div class="name">Gasto común del mes <span class="sub">(base ${fmt(c.base)} × factor)</span></div><div class="amt">${fmt(d.gc)}</div></div>
+      <div class="row"><div class="name">Fondo de reserva (5%)</div><div class="amt">${fmt(d.fr)}</div></div>
+      <div class="total-line"><span>Subtotal</span><span>${fmt(d.gc+d.fr)}</span></div>
+      ${(+d.mor||0)>0?`<div class="row"><div class="name">Morosidad / cuotas pendientes</div><div class="amt" style="color:var(--red)">${fmt(+d.mor)}</div></div>`:""}
+      ${(+d.fav||0)!==0?`<div class="row"><div class="name">Saldo a favor</div><div class="amt neg">${fmt(+d.fav)}</div></div>`:""}
+      ${d.pags.length?`<div class="row"><div class="name">Pagos registrados</div><div class="amt neg">−${fmt(d.paid)}</div></div>`:""}
+      ${d.nota?`<div class="notice" style="margin-bottom:0">${esc(d.nota)}</div>`:""}
+    </div>
+    <div class="big-total"><div class="lbl">Total a pagar · ${esc(s.mes)}</div><div class="num">${fmt(d.tot)}</div></div>
+    <div class="actions-row">
+      <button class="mini-btn b-print" style="margin-top:0" onclick="imprimirBoleta('${d.n}')">🖨 Boleta PDF</button>
+      <button class="mini-btn b-add" style="margin-top:0" onclick="emailBoleta('${d.n}')">✉ Enviar por email</button>
+      <button class="mini-btn b-xls" style="margin-top:0" onclick="showTab('pagos');setTimeout(()=>prefillPago('${d.n}'),60)">＋ Registrar pago</button>
+    </div>
+    ${pagosHtml}
+    <div class="card">
+      <h2>Datos de pago</h2>
+      <div class="row"><div class="name">Forma de pago</div><div class="amt" style="font-weight:400;color:var(--muted)">Transferencia / Cheque</div></div>
+      <div class="row"><div class="name">Banco</div><div class="amt" style="font-weight:400;color:var(--muted)">${esc(s.banco)} · ${esc(s.cuenta)}</div></div>
+      <div class="row"><div class="name">Fecha de pago</div><div class="amt" style="font-weight:400;color:var(--muted)">— antes del día ${esc(s.diaPago)} —</div></div>
+    </div>`;
+  document.getElementById("contenido-dpto").innerHTML = html;
+  showTab("dpto");
+}
+
+/* ================= BOLETA (PDF vía impresión) ================= */
+function boletaHTML(d){
+  const s = DATA.settings;
+  const c = calc();
+  const lineas = [
+    [`Gasto común del mes (base ${fmt(c.base)} × ${pctFactor(+d.f||0)})`, d.gc],
+    ["Fondo de reserva (5%)", d.fr]
+  ];
+  if((+d.mor||0)>0) lineas.push(["Morosidad / cuotas pendientes", +d.mor||0]);
+  if((+d.fav||0)!==0) lineas.push(["Saldo a favor", +d.fav||0]);
+  if(d.paid>0) lineas.push(["Pagos registrados (−)", -d.paid]);
+  const filas = lineas.map(l=>`<tr><td>${esc(l[0])}</td><td class="r">${fmt(l[1])}</td></tr>`).join("");
+  const estado = d.pagado ? "PAGADO" : (d.saldo>0 && d.paid>0 ? "PAGO PARCIAL" : (d.estado==="moroso"?"MOROSO":"AL DÍA"));
+  return `
+  <div class="boleta">
+    <div class="bh">
+      <div><div class="bt">${esc(s.titulo)}</div><div class="bs">Boleta de Gasto Común · ${esc(s.mes)}</div></div>
+      <div class="bd">Dpto ${esc(d.n)}<br>${esc(d.o)}</div>
+    </div>
+    <table>
+      <tr><td class="dim">Factor de prorrateo</td><td class="r dim">${pctFactor(+d.f||0)}</td></tr>
+      ${filas}
+      <tr class="tot"><td>TOTAL A PAGAR</td><td class="r">${fmt(d.tot)}</td></tr>
+      ${d.paid>0?`<tr><td class="dim">Saldo pendiente</td><td class="r dim">${fmt(Math.max(0,d.saldo))}</td></tr>`:""}
+    </table>
+    <div class="bf">
+      <b>Forma de pago:</b> Transferencia / Cheque<br>
+      <b>Banco:</b> ${esc(s.banco)} · ${esc(s.cuenta)}<br>
+      <b>Plazo:</b> hasta el día ${esc(s.diaPago)} de cada mes · <b>Estado:</b> ${estado}
+      ${d.nota?`<div class="bn">${esc(d.nota)}</div>`:""}
+    </div>
+  </div>`;
+}
+
+function printDoc(bodyHtml, titulo){
+  const w = window.open("", "_blank");
+  if(!w){ toast("⚠ Permite ventanas emergentes para generar el PDF"); return; }
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${esc(titulo)}</title>
+  <style>
+    body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1b2e;margin:24px;max-width:700px}
+    .boleta{border:1.5px solid #ddd2ff;border-radius:12px;padding:18px;margin-bottom:22px;page-break-after:always}
+    .boleta:last-child{page-break-after:auto}
+    .bh{display:flex;justify-content:space-between;border-bottom:2px solid #6d4aff;padding-bottom:10px;margin-bottom:12px}
+    .bt{font-size:18px;font-weight:800;color:#6d4aff}
+    .bs{font-size:12px;color:#6b6680;margin-top:2px}
+    .bd{text-align:right;font-weight:700;font-size:14px}
+    table{width:100%;border-collapse:collapse;font-size:13.5px}
+    td{padding:7px 4px;border-bottom:1px solid #eee}
+    .r{text-align:right;white-space:nowrap}
+    .dim{color:#6b6680}
+    tr.tot td{border-top:2px solid #1f1b2e;border-bottom:none;font-weight:800;font-size:15px;padding-top:10px}
+    .bf{font-size:11.5px;color:#6b6680;margin-top:12px;line-height:1.6}
+    .bn{background:#fdf3e4;border:1px solid #f3ddb4;color:#7a5a14;border-radius:8px;padding:8px 10px;margin-top:8px}
+    @media print{body{margin:10mm}}
+  </style></head><body>${bodyHtml}
+  <script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function imprimirBoleta(num){
+  const d = calc().ds.find(x=>x.n===num);
+  if(!d) return;
+  printDoc(boletaHTML(d), `Boleta Dpto ${num} — ${DATA.settings.mes}`);
+}
+
+function imprimirTodas(){
+  const ds = calc().ds;
+  if(!ds.length) return;
+  printDoc(ds.map(d=>boletaHTML(d)).join(""), `Boletas Gasto Común — ${DATA.settings.mes}`);
+}
+
+/* ================= EMAIL ================= */
+function emailBoleta(num){
+  const c = calc();
+  const d = c.ds.find(x=>x.n===num);
+  if(!d) return;
+  const s = DATA.settings;
+  const destino = (d.email||"").trim();
+  const asunto = `Gasto Común ${s.mes} — Dpto ${d.n}`;
+  const cuerpo =
+`Estimado/a ${d.o}:
+
+Detalle del gasto común de ${s.mes} — ${s.titulo} (Dpto ${d.n}):
+
+• Factor de prorrateo: ${pctFactor(+d.f||0)}
+• Gasto común del mes (base ${fmt(c.base)} × factor): ${fmt(d.gc)}
+• Fondo de reserva (5%): ${fmt(d.fr)}
+${(+d.mor||0)>0?`• Morosidad / cuotas pendientes: ${fmt(+d.mor)}\n`:""}${(+d.fav||0)!==0?`• Saldo a favor: ${fmt(+d.fav)}\n`:""}${d.paid>0?`• Pagos registrados: −${fmt(d.paid)}\n• Saldo pendiente: ${fmt(Math.max(0,d.saldo))}\n`:""}
+TOTAL A PAGAR: ${fmt(d.tot)}
+
+Forma de pago: Transferencia / Cheque
+Banco: ${s.banco} · ${s.cuenta}
+Plazo: hasta el día ${s.diaPago} de cada mes.
+
+${s.notaPago}
+${s.notaAumento}
+${d.nota?s.notaPendiente+" — "+d.nota+"\n":""}
+Comité de Administración`;
+  if(destino){
+    window.location.href = `mailto:${encodeURIComponent(destino)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+  }else{
+    window.location.href = `mailto:?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+    toast("💡 Agrega el email del propietario en Editar para enviarlo directo");
+  }
+}
+
+/* ================= EXCEL ================= */
+function tablaDptos(){
+  const c = calc(), s = DATA.settings;
+  const th = ["Dpto","Propietario","Factor (%)","Gasto común (prorrateado)","Fondo reserva","Morosidad","Saldo a favor","Total a pagar","Pagado","Saldo pendiente","Email"];
+  let rows = c.ds.map(d=>[d.n,d.o,+d.f,d.gc,d.fr,+d.mor||0,+d.fav||0,d.tot,d.paid,Math.max(0,d.saldo),d.email||""]);
+  const totRow = ["TOTAL","", "", c.gcSum, c.fondo, c.morSum, "", c.recup, c.pagadoTotal, c.pendienteCobro, ""];
+  return {th, rows, totRow, titulo:`${s.titulo} — Gasto Común ${s.mes} (base ${c.base})`};
+}
+
+function exportarExcel(){
+  const t = tablaDptos();
+  const c = calc(), s = DATA.settings;
+  let html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>`;
+  html += `<h3>${esc(t.titulo)}</h3><table border="1"><tr>`;
+  t.th.forEach(h=>html+=`<th style="background:#6d4aff;color:#fff">${esc(h)}</th>`);
+  html += `</tr>`;
+  t.rows.forEach(r=>{
+    html += `<tr>${r.map(v=>`<td>${typeof v==="number"?v:esc(v)}</td>`).join("")}</tr>`;
+  });
+  html += `<tr>${t.totRow.map(v=>`<td style="font-weight:bold;background:#efeaff">${typeof v==="number"?v:esc(v)}</td>`).join("")}</tr>`;
+  html += `</table><br><h3>Detalle de gastos</h3><table border="1">`;
+  DATA.categorias.forEach(cat=>{
+    const sum = cat.items.reduce((t2,x)=> t2 + (+x.monto||0), 0);
+    html += `<tr><td colspan="3" style="font-weight:bold;background:#efeaff">${esc(cat.nombre)}</td><td style="font-weight:bold">${sum}</td></tr>`;
+    cat.items.forEach(i=>{
+      html += `<tr><td>${esc(i.nom)}</td><td>${esc(i.doc)}</td><td>${+i.monto||0}</td></tr>`;
+    });
+  });
+  html += `<tr><td colspan="3" style="font-weight:bold">BASE GASTO COMÚN</td><td style="font-weight:bold">${c.base}</td></tr>`;
+  html += `<tr><td colspan="3" style="font-weight:bold">FONDO DE RESERVA (5%)</td><td style="font-weight:bold">${c.fondo}</td></tr>`;
+  html += `<tr><td colspan="3" style="font-weight:bold">TOTAL A PRORRATEAR</td><td style="font-weight:bold">${c.base+c.fondo}</td></tr>`;
+  html += `</table><br><p>Pagos registrados: ${c.pagadoTotal} · Por cobrar: ${c.pendienteCobro}</p></body></html>`;
+  const blob = new Blob(["\ufeff"+html], {type:"application/vnd.ms-excel;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `gasto-comun-${s.mes.replace(/\s+/g,"-")}.xls`;
+  a.click();
+  toast("⬇ Excel descargado");
+}
+
+function copiarTabla(){
+  const t = tablaDptos();
+  let txt = t.titulo + "\n" + t.th.join("\t") + "\n";
+  t.rows.forEach(r=> txt += r.join("\t") + "\n");
+  txt += t.totRow.join("\t");
+  const done = ()=>toast("📋 Tabla copiada — pégala en Excel o Google Sheets");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+  }else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+  const ta=document.createElement("textarea");
+  ta.value=txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); done(); }catch(e){ toast("No se pudo copiar"); }
+  document.body.removeChild(ta);
+}
+
+/* ================= PAGOS ================= */
+function prefillPago(num){
+  const sel=document.getElementById("pg-dpto");
+  if(sel){ sel.value=num; actualizarMaxPago(); }
+}
+
+function renderPagos(){
+  const c = calc(), s = DATA.settings;
+  const opciones = c.ds.map(d=>`<option value="${esc(d.n)}">Dpto ${esc(d.n)} — ${esc(d.o)} (falta ${fmt(Math.max(0,d.saldo))})</option>`).join("");
+  let html = `
+  <div class="kpis">
+    <div class="kpi grn"><div class="lbl">Total pagado</div><div class="val">${fmt(c.pagadoTotal)}</div></div>
+    <div class="kpi red"><div class="lbl">Por cobrar</div><div class="val">${fmt(c.pendienteCobro)}</div></div>
+  </div>
+  <div class="card">
+    <h2>➕ Registrar pago</h2>
+    <label class="lbl-fld">Departamento</label>
+    <select class="fld" id="pg-dpto" onchange="actualizarMaxPago()">${opciones}</select>
+    <div class="grid2">
+      <div><label class="lbl-fld">Monto</label><input class="fld" id="pg-monto" type="number" inputmode="numeric" placeholder="$"></div>
+      <div><label class="lbl-fld">Fecha</label><input class="fld" id="pg-fecha" type="date" value="${hoyISO()}"></div>
+    </div>
+    <label class="lbl-fld">Forma de pago</label>
+    <select class="fld" id="pg-metodo">
+      <option>Transferencia</option><option>Efectivo</option><option>Cheque</option><option>Convenio de pago</option><option>Otro</option>
+    </select>
+    <label class="lbl-fld">Nota (opcional)</label>
+    <input class="fld" id="pg-nota" placeholder="Ej: cuota 1/3, transferencia BCI…">
+    <button class="mini-btn b-save" onclick="registrarPago()">✓ Registrar pago</button>
+    <div class="mini-btn b-add" style="display:inline-block" id="pg-falta"></div>
+  </div>
+  <div class="card">
+    <h2>📊 Saldo por departamento</h2>
+    ${c.ds.map(d=>`<div class="saldo-line">
+      <div><b>Dpto ${esc(d.n)}</b> <span style="color:var(--muted);font-size:11.5px">${esc(d.o)}</span></div>
+      <div style="text-align:right">
+        <div style="font-weight:700;color:${d.saldo>0?'var(--red)':'var(--green)'}">${d.saldo>0?fmt(d.saldo):"✓ pagado"}</div>
+        <div style="font-size:10.5px;color:var(--muted)">${d.paid>0?"pagó "+fmt(d.paid)+" de "+fmt(d.tot):"sin pagos · total "+fmt(d.tot)}</div>
+      </div></div>`).join("")}
+  </div>
+  <div class="card">
+    <h2>🧾 Historial de pagos <span class="chip">${DATA.pagos.length}</span></h2>
+    ${DATA.pagos.length ? DATA.pagos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map((p)=>{
+      const idx = DATA.pagos.indexOf(p);
+      return `<div class="pago-item">
+        <div><div class="pd">Dpto ${esc(p.dpto)} · ${fmt(+p.monto||0)}</div>
+        <div class="pm">${esc(p.fecha)} · ${esc(p.metodo)}${p.nota?" · "+esc(p.nota):""}</div></div>
+        <button class="mini-btn b-del" style="margin:0" onclick="delPago(${idx})">✕</button></div>`;
+    }).join("") : '<p style="font-size:12.5px;color:var(--muted)">Aún no hay pagos registrados.</p>'}
+  </div>`;
+  document.getElementById("pagos-view").innerHTML = html;
+  actualizarMaxPago();
+}
+
+function actualizarMaxPago(){
+  const sel=document.getElementById("pg-dpto");
+  const lbl=document.getElementById("pg-falta");
+  if(!sel||!lbl) return;
+  const c = calc();
+  const d = c.ds.find(x=>x.n===sel.value);
+  lbl.textContent = d ? `Falta: ${fmt(Math.max(0,d.saldo))}` : "";
+}
+
+function registrarPago(){
+  const sel=document.getElementById("pg-dpto");
+  const montoEl=document.getElementById("pg-monto");
+  const fecha=document.getElementById("pg-fecha").value || hoyISO();
+  const metodo=document.getElementById("pg-metodo").value;
+  const nota=document.getElementById("pg-nota").value.trim();
+  const monto=Math.round(+montoEl.value||0);
+  if(!sel.value){ toast("Selecciona un departamento"); return; }
+  if(monto<=0){ toast("Ingresa un monto válido"); return; }
+  DATA.pagos.push({dpto:sel.value, monto, fecha, metodo, nota});
+  guardar();
+  toast("✓ Pago registrado: Dpto "+sel.value+" "+fmt(monto));
+  renderPagos();
+}
+
+function delPago(idx){
+  const p=DATA.pagos[idx];
+  if(confirm(`¿Eliminar el pago de Dpto ${p.dpto} por ${fmt(p.monto)}?`)){
+    DATA.pagos.splice(idx,1); guardar(); renderPagos(); toast("Pago eliminado");
+  }
+}
+
+/* ================= EDITAR ================= */
+function bindInputs(container){
+  container.querySelectorAll("[data-path]").forEach(el=>{
+    el.addEventListener("input", ()=>{
+      const parts = el.dataset.path.split(".");
+      let obj = DATA;
+      for(let i=0;i<parts.length-1;i++) obj = obj[parts[i]];
+      const last = parts[parts.length-1];
+      obj[last] = el.dataset.num ? numFrom(el.value) : el.value;
+      guardar();
+      // actualizar encabezado si corresponde
+      if(el.dataset.path==="settings.titulo") document.getElementById("hd-title").textContent = obj[last];
+      if(el.dataset.path==="settings.mes") document.getElementById("hd-sub").textContent = "Gasto Común · " + obj[last];
+      document.getElementById("saved-msg").style.display="block";
+    });
+  });
+}
+
+function renderEditar(){
+  const s = DATA.settings;
+  const c = calc();
+  let html = `
+  <div class="card">
+    <h2>⚙️ Datos del edificio y del mes</h2>
+    <label class="lbl-fld">Nombre del edificio</label>
+    <input class="fld" data-path="settings.titulo" value="${esc(s.titulo)}">
+    <div class="grid2">
+      <div><label class="lbl-fld">Mes</label><input class="fld" data-path="settings.mes" value="${esc(s.mes)}"></div>
+      <div><label class="lbl-fld">Día límite de pago</label><input class="fld" data-num data-path="settings.diaPago" value="${esc(s.diaPago)}"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="lbl-fld">Banco</label><input class="fld" data-path="settings.banco" value="${esc(s.banco)}"></div>
+      <div><label class="lbl-fld">Cuenta</label><input class="fld" data-path="settings.cuenta" value="${esc(s.cuenta)}"></div>
+    </div>
+    <label class="lbl-fld">Ítems pendientes de cobro (total $)</label>
+    <input class="fld" data-num data-path="settings.pendienteTotal" value="${esc(String(s.pendienteTotal))}">
+    <label class="lbl-fld">Nota de pago</label><textarea class="fld" data-path="settings.notaPago">${esc(s.notaPago)}</textarea>
+    <label class="lbl-fld">Nota sobre el aumento</label><textarea class="fld" data-path="settings.notaAumento">${esc(s.notaAumento)}</textarea>
+    <label class="lbl-fld">Nota de ítems pendientes</label><textarea class="fld" data-path="settings.notaPendiente">${esc(s.notaPendiente)}</textarea>
+  </div>`;
+
+  html += `<div class="card"><h2>💰 Gastos del mes <span class="chip">Base: ${fmt(c.base)}</span></h2>`;
+  DATA.categorias.forEach((cat,ci)=>{
+    html += `<div class="edit-cat-head">
+      <input class="fld" data-path="categorias.${ci}.nombre" value="${esc(cat.nombre)}">
+      <button class="mini-btn b-del" onclick="delCat(${ci})">🗑</button></div>`;
+    cat.items.forEach((item,ii)=>{
+      html += `<div class="edit-row">
+        <input class="fld" style="flex:1.2" data-path="categorias.${ci}.items.${ii}.nom" value="${esc(item.nom)}" placeholder="Nombre">
+        <input class="fld" style="flex:1" data-path="categorias.${ci}.items.${ii}.doc" value="${esc(item.doc)}" placeholder="Documento">
+        <input class="fld" style="flex:.8" type="number" data-num data-path="categorias.${ci}.items.${ii}.monto" value="${esc(String(item.monto))}" placeholder="$">
+        <button class="mini-btn b-del" onclick="delItem(${ci},${ii})">✕</button></div>`;
+    });
+    html += `<button class="mini-btn b-add" onclick="addItem(${ci})">＋ Agregar gasto</button><hr style="border:none;border-top:1px solid #eee;margin:12px 0">`;
+  });
+  html += `<button class="mini-btn b-add" onclick="addCat()">＋ Agregar categoría</button></div>`;
+
+  html += `<div class="card"><h2>🏢 Departamentos</h2><p style="font-size:11.5px;color:var(--muted);margin-bottom:10px">
+    📐 El gasto común de cada unidad se <b>calcula automáticamente</b>: <b>Base (${fmt(c.base)}) × factor ÷ 100</b>. El fondo de reserva es el 5% de ese monto. Solo debes mantener el factor y la morosidad/saldo a favor.</p>`;
+  DATA.dptos.forEach((d,di)=>{
+    const cd = c.ds[di] || {gc:0,fr:0,tot:0};
+    html += `<div style="border:1px solid #eee;padding:10px;border-radius:12px;margin-bottom:10px">
+      <div class="edit-row">
+        <input class="fld" style="flex:.5" data-path="dptos.${di}.n" value="${esc(d.n)}" placeholder="Nº">
+        <input class="fld" style="flex:1.6" data-path="dptos.${di}.o" value="${esc(d.o)}" placeholder="Propietario">
+        <input class="fld" style="flex:.6" data-num data-path="dptos.${di}.f" value="${esc(String(d.f))}" placeholder="Factor %">
+        <button class="mini-btn b-del" onclick="delDpto(${di})">🗑</button>
+      </div>
+      <div class="edit-row">
+        <input class="fld auto" style="flex:1" value="GC: ${fmt(cd.gc)} + FR: ${fmt(cd.fr)} = ${fmt(cd.gc+cd.fr)}" readonly tabindex="-1">
+      </div>
+      <div class="edit-row">
+        <input class="fld" style="flex:1" type="number" data-num data-path="dptos.${di}.mor" value="${esc(String(d.mor))}" placeholder="Morosidad $">
+        <input class="fld" style="flex:1" type="number" data-num data-path="dptos.${di}.fav" value="${esc(String(d.fav))}" placeholder="Saldo a favor (−)">
+      </div>
+      <input class="fld" data-path="dptos.${di}.email" value="${esc(d.email||"")}" placeholder="Email del propietario (para boletas)">
+      <textarea class="fld" data-path="dptos.${di}.nota" placeholder="Nota (opcional)">${esc(d.nota)}</textarea>
+    </div>`;
+  });
+  html += `<button class="mini-btn b-add" onclick="addDpto()">＋ Agregar departamento</button>
+    <div class="notice info" style="margin-top:10px">💡 Al cambiar factores o montos de gasto, revisa que la <b>suma de los factores</b> sea ~100%. Suma actual: <b>${c.ds.reduce((t,d)=>t+(+d.f||0),0).toFixed(3).replace(".",",")}%</b></div>
+  </div>`;
+
+  html += `<div class="card">
+      <h2>🛠 Acciones</h2>
+      <div class="actions-row" style="margin-top:4px">
+        <button class="mini-btn b-save" style="margin-top:0" onclick="guardarManual()">💾 Guardar ahora</button>
+        <button class="mini-btn b-xls" style="margin-top:0" onclick="exportarExcel()">⬇ Exportar Excel</button>
+        <button class="mini-btn b-print" style="margin-top:0" onclick="imprimirTodas()">🖨 Boletas PDF</button>
+      </div>
+      <div class="actions-row">
+        <button class="mini-btn b-save" style="margin-top:0;background:#1e9e6a" onclick="descargarJSON()">⬇ Respaldo (JSON)</button>
+        <button class="mini-btn b-add" style="margin-top:0" onclick="document.getElementById('import-file').click()">⬆ Cargar respaldo</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importarJSON(event)">
+        <button class="mini-btn b-reset" style="margin-top:0" onclick="restaurar()">↺ Restaurar Octubre 2026</button>
+      </div>
+      <div class="saved-msg" id="saved-msg">✓ Cambios guardados automáticamente</div>
+    </div>
+    <div class="footer-note">Los cambios se guardan en este celular. Usa «Respaldo (JSON)» para copiar de seguridad o pasar los datos a otro teléfono.<br>
+    Para el PDF: al generar la boleta se abre la vista de impresión → elige «Guardar como PDF». Luego puedes adjuntarla al correo.</div>`;
+
+  const cont = document.getElementById("contenido-editar");
+  cont.innerHTML = html;
+  bindInputs(cont);
+}
+function esc(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+
+function addItem(ci){ DATA.categorias[ci].items.push({nom:"",doc:"",monto:0}); guardar(); renderEditar(); }
+function delItem(ci,ii){ DATA.categorias[ci].items.splice(ii,1); guardar(); renderEditar(); }
+function addCat(){ DATA.categorias.push({nombre:"Nueva categoría",items:[]}); guardar(); renderEditar(); }
+function delCat(ci){ if(confirm("¿Eliminar esta categoría con todos sus gastos?")){ DATA.categorias.splice(ci,1); guardar(); renderEditar(); } }
+function addDpto(){ DATA.dptos.push({n:"",f:0,o:"",mor:0,fav:0,email:"",nota:""}); guardar(); renderEditar(); }
+function delDpto(di){ if(confirm("¿Eliminar este departamento?")){ DATA.dptos.splice(di,1); guardar(); renderEditar(); } }
+
+function descargarJSON(){
+  const blob = new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "respaldo-gasto-comun.json";
+  a.click();
+  toast("⬇ Respaldo descargado");
+}
+function importarJSON(ev){
+  const f = ev.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(d.settings && d.categorias && d.dptos){
+        if(!Array.isArray(d.pagos)) d.pagos=[];
+        DATA = d; guardar(); renderEditar(); toast("✓ Respaldo cargado");
+      }
+      else toast("El archivo no tiene el formato esperado.");
+    }catch(e){ toast("Archivo inválido."); }
+  };
+  r.readAsText(f);
+}
+function restaurar(){
+  if(confirm("Esto volverá a los valores originales de Octubre 2026 y borrará tus cambios (incluidos los pagos registrados). ¿Continuar?")){
+    DATA = clonar(DEFAULT); guardar(); renderEditar(); toast("↺ Valores restaurados");
+  }
+}
+
+/* inicio */
+renderInicio();
+</script>
+</body>
+</html>
